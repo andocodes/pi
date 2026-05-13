@@ -227,7 +227,7 @@ describe("Markdown component", () => {
 
 			const lines = markdown.render(24).map((line) => stripAnsi(line).trimEnd());
 
-			assert.deepStrictEqual(lines, ["- ```ts", "    alpha beta gamma", "  delta epsilon zeta", "  ```"]);
+			assert.deepStrictEqual(lines, ["-   alpha beta gamma", "  delta epsilon zeta"]);
 		});
 	});
 
@@ -679,6 +679,14 @@ describe("Markdown component", () => {
 	});
 
 	describe("Spacing after code blocks", () => {
+		it("should render code block contents without fence markers", () => {
+			const markdown = new Markdown("```text\n- not rendering properly\n```", 0, 0, defaultMarkdownTheme);
+
+			const lines = markdown.render(80).map((line) => stripAnsi(line).trimEnd());
+
+			assert.deepStrictEqual(lines, ["  - not rendering properly"]);
+		});
+
 		it("should have only one blank line between code block and following paragraph", () => {
 			const markdown = new Markdown(
 				`hello world
@@ -693,20 +701,9 @@ again, hello world`,
 				defaultMarkdownTheme,
 			);
 
-			const lines = markdown.render(80);
-			const plainLines = lines.map((line) => line.replace(/\x1b\[[0-9;]*m/g, "").trimEnd());
+			const lines = markdown.render(80).map((line) => stripAnsi(line).trimEnd());
 
-			const closingBackticksIndex = plainLines.indexOf("```");
-			assert.ok(closingBackticksIndex !== -1, "Should have closing backticks");
-
-			const afterBackticks = plainLines.slice(closingBackticksIndex + 1);
-			const emptyLineCount = afterBackticks.findIndex((line) => line !== "");
-
-			assert.strictEqual(
-				emptyLineCount,
-				1,
-				`Expected 1 empty line after code block, but found ${emptyLineCount}. Lines after backticks: ${JSON.stringify(afterBackticks.slice(0, 5))}`,
-			);
+			assert.deepStrictEqual(lines, ["hello world", "", '  const hello = "world";', "", "again, hello world"]);
 		});
 
 		it("should normalize paragraph and code block spacing to one blank line", () => {
@@ -724,7 +721,7 @@ code block
 
 more text`,
 			];
-			const expectedLines = ["hello this is text", "", "```", "  code block", "```", "", "more text"];
+			const expectedLines = ["hello this is text", "", "  code block", "", "more text"];
 
 			for (const text of cases) {
 				const markdown = new Markdown(text, 0, 0, defaultMarkdownTheme);
